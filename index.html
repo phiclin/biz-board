@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>经营看板 | 星火履约</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0e27;--card:#111638;--border:#1e2a5a;
+  --accent:#4f8eff;--accent2:#00d4aa;--warn:#ff6b6b;
+  --gold:#ffd700;--purple:#a855f7;--orange:#f59e0b;
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;
+}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.header{display:flex;align-items:center;justify-content:space-between;padding:20px 32px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(79,142,255,.06) 0%,transparent 100%)}
+.header h1{font-size:22px;font-weight:700;letter-spacing:1px;background:linear-gradient(135deg,#4f8eff,#00d4aa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .meta{font-size:13px;color:var(--text3)}
+.header .meta span{margin-left:16px}
+
+.kpi-row{display:grid;grid-template-columns:repeat(7,1fr);gap:16px;padding:20px 32px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s}
+.kpi-card:hover{transform:translateY(-2px);border-color:var(--accent)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
+.kpi-card:nth-child(1)::before{background:var(--accent)}
+.kpi-card:nth-child(2)::before{background:var(--accent2)}
+.kpi-card:nth-child(3)::before{background:var(--gold)}
+.kpi-card:nth-child(4)::before{background:var(--warn)}
+.kpi-card:nth-child(5)::before{background:var(--purple)}
+.kpi-card:nth-child(6)::before{background:var(--orange)}
+.kpi-card:nth-child(7)::before{background:#06b6d4}
+.kpi-label{font-size:12px;color:var(--text3);margin-bottom:8px;letter-spacing:.5px}
+.kpi-value{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi-unit{font-size:12px;color:var(--text3);margin-left:2px;font-weight:400}
+
+.grid{display:grid;gap:16px;padding:0 32px 32px}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+.grid-2-1{grid-template-columns:2fr 1fr}
+.grid-1-2{grid-template-columns:1fr 2fr}
+
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative}
+.chart-title{font-size:14px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.chart-title::before{content:'';width:3px;height:14px;background:var(--accent);border-radius:2px}
+.chart-box{width:100%;height:320px}
+
+.table-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;max-height:420px;overflow-y:auto}
+.table-card::-webkit-scrollbar{width:4px}
+.table-card::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.table-card table{width:100%;border-collapse:collapse;font-size:13px}
+.table-card th{text-align:left;padding:8px 12px;color:var(--text3);font-weight:500;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card);z-index:1}
+.table-card td{padding:8px 12px;border-bottom:1px solid rgba(30,42,90,.5)}
+.table-card tr:hover td{background:rgba(79,142,255,.05)}
+.risk-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500}
+.risk-high{background:rgba(255,107,107,.15);color:#ff6b6b}
+.risk-mid{background:rgba(245,158,11,.15);color:#f59e0b}
+.risk-low{background:rgba(0,212,170,.15);color:#00d4aa}
+
+@media(max-width:1200px){.kpi-row{grid-template-columns:repeat(4,1fr)}.grid-3{grid-template-columns:repeat(2,1fr)}.grid-2,.grid-2-1,.grid-1-2{grid-template-columns:1fr}}
+@media(max-width:768px){.kpi-row{grid-template-columns:repeat(2,1fr)}.grid-3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>星火履约 · 经营看板</h1>
+  <div class="meta">
+    数据截止：2026年4月30日
+    <span>项目总数：3,547</span>
+  </div>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi-card">
+    <div class="kpi-label">合同总额</div>
+    <div class="kpi-value" id="kpi1">--<span class="kpi-unit">万</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">基准回款金额</div>
+    <div class="kpi-value" id="kpi2">--<span class="kpi-unit">万</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">已回款金额</div>
+    <div class="kpi-value" id="kpi3">--<span class="kpi-unit">万</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">应收账款余额</div>
+    <div class="kpi-value" id="kpi4">--<span class="kpi-unit">万</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">到期欠款</div>
+    <div class="kpi-value" id="kpi5">--<span class="kpi-unit">万</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">待转化交易款</div>
+    <div class="kpi-value" id="kpi6">--<span class="kpi-unit">万</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">确收金额</div>
+    <div class="kpi-value" id="kpi7">--<span class="kpi-unit">万</span></div>
+  </div>
+</div>
+
+<div class="grid grid-3" style="padding-top:16px">
+  <div class="chart-card">
+    <div class="chart-title">业务单元分布</div>
+    <div class="chart-box" id="chart-bu"></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">项目状态分布</div>
+    <div class="chart-box" id="chart-status"></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">风险等级分布</div>
+    <div class="chart-box" id="chart-risk"></div>
+  </div>
+</div>
+
+<div class="grid grid-2-1">
+  <div class="chart-card">
+    <div class="chart-title">交付部门业绩排名（基准回款 vs 已回款）</div>
+    <div class="chart-box" id="chart-dept"></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">存量/增量分类</div>
+    <div class="chart-box" id="chart-category"></div>
+  </div>
+</div>
+
+<div class="grid grid-1-2">
+  <div class="chart-card">
+    <div class="chart-title">履约转化标签</div>
+    <div class="chart-box" id="chart-tag"></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">交付小组业绩对比</div>
+    <div class="chart-box" id="chart-group"></div>
+  </div>
+</div>
+
+<div class="grid" style="padding-bottom:32px">
+  <div class="table-card">
+    <div class="chart-title">高风险项目监控</div>
+    <table>
+      <thead><tr><th>客户</th><th>项目名称</th><th>合同金额(万)</th><th>基准回款(万)</th><th>已回款(万)</th><th>风险等级</th><th>风险描述</th><th>项目经理</th></tr></thead>
+      <tbody id="risk-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  "totalRecords": 3547,
+  "financials": {
+    "totalContract": 968542.18,
+    "totalBaseline": 206049.68,
+    "totalReceived": 104617.73,
+    "totalAR": 101372.3,
+    "totalOverdue": 20645.52,
+    "totalPending": 73464.58,
+    "totalConfirmed": 205184.96
+  },
+  "byBusinessUnit": {
+    "金融": {
+      "count": 2920,
+      "contractAmount": 547859.76,
+      "baselinePayment": 122431.67,
+      "receivedPayment": 70570.66
+    },
+    "保险经纪": {
+      "count": 95,
+      "contractAmount": 53524.09,
+      "baselinePayment": 5752.24,
+      "receivedPayment": 2790.13
+    },
+    "数智运营": {
+      "count": 77,
+      "contractAmount": 63512.06,
+      "baselinePayment": 19164.17,
+      "receivedPayment": 2102.66
+    },
+    "商城业务": {
+      "count": 22,
+      "contractAmount": 703.16,
+      "baselinePayment": 315.36,
+      "receivedPayment": 222.46
+    },
+    "公共": {
+      "count": 10,
+      "contractAmount": 746.06,
+      "baselinePayment": 380.38,
+      "receivedPayment": 154.98
+    },
+    "央国企": {
+      "count": 423,
+      "contractAmount": 302197.05,
+      "baselinePayment": 58005.87,
+      "receivedPayment": 28776.84
+    }
+  },
+  "byProjectStatus": {
+    "执行中": {
+      "count": 1644,
+      "contractAmount": 538342.59,
+      "baselinePayment": 109084.92,
+      "receivedPayment": 39899.6
+    },
+    "暂停": {
+      "count": 361,
+      "contractAmount": 165553.07,
+      "baselinePayment": 25519.28,
+      "receivedPayment": 18556.7
+    },
+    "维保中": {
+      "count": 433,
+      "contractAmount": 125151.26,
+      "baselinePayment": 27211.69,
+      "receivedPayment": 23082.44
+    },
+    "已结项": {
+      "count": 854,
+      "contractAmount": 108883.63,
+      "baselinePayment": 30055.19,
+      "receivedPayment": 22480.76
+    },
+    "未立项": {
+      "count": 31,
+      "contractAmount": 1719.3,
+      "baselinePayment": 501.86,
+      "receivedPayment": 47.03
+    }
+  },
+  "byConversionTag": {
+    "26年前已转化": {
+      "count": 2082,
+      "contractAmount": 543598.76,
+      "baselinePayment": 115829.29,
+      "receivedPayment": 98616.6
+    },
+    "历史BF": {
+      "count": 373,
+      "contractAmount": 108213.48,
+      "baselinePayment": 15132.44,
+      "receivedPayment": 1869.6
+    },
+    "待冲销收入": {
+      "count": 79,
+      "contractAmount": 14949.92,
+      "baselinePayment": 2940.66,
+      "receivedPayment": 20.2
+    },
+    "合同作废": {
+      "count": 19,
+      "contractAmount": 1120.81,
+      "baselinePayment": 558.96,
+      "receivedPayment": 0
+    },
+    "存量项目": {
+      "count": 748,
+      "contractAmount": 249526.0,
+      "baselinePayment": 48019.21,
+      "receivedPayment": 3345.97
+    },
+    "归属待拧合": {
+      "count": 13,
+      "contractAmount": 1146.12,
+      "baselinePayment": 177.83,
+      "receivedPayment": 45.64
+    },
+    "节点作废": {
+      "count": 11,
+      "contractAmount": 506.73,
+      "baselinePayment": 198.17,
+      "receivedPayment": 0
+    },
+    "收入待冲销": {
+      "count": 1,
+      "contractAmount": 1021.38,
+      "baselinePayment": 70.01,
+      "receivedPayment": 0
+    },
+    "节点待作废": {
+      "count": 2,
+      "contractAmount": 197.5,
+      "baselinePayment": 197.5,
+      "receivedPayment": 75
+    },
+    "商城业务": {
+      "count": 12,
+      "contractAmount": 413.37,
+      "baselinePayment": 91.84,
+      "receivedPayment": 0
+    },
+    "合同待作废": {
+      "count": 1,
+      "contractAmount": 0,
+      "baselinePayment": 0,
+      "receivedPayment": 0
+    },
+    "业绩筹划": {
+      "count": 5,
+      "contractAmount": 10922.6,
+      "baselinePayment": 10922.6,
+      "receivedPayment": 250.35
+    },
+    "诉讼": {
+      "count": 1,
+      "contractAmount": 153.6,
+      "baselinePayment": 84.57,
+      "receivedPayment": 29.75
+    },
+    "增量项目": {
+      "count": 173,
+      "contractAmount": 34012.72,
+      "baselinePayment": 11062.01,
+      "receivedPayment": 364.63
+    }
+  },
+  "byRiskLevel": {
+    "高风险": {
+      "count": 217,
+      "contractAmount": 52453.68,
+      "baselinePayment": 10556.25,
+      "receivedPayment": 1677.38
+    },
+    "中风险": {
+      "count": 497,
+      "contractAmount": 116855.44,
+      "baselinePayment": 22116.7,
+      "receivedPayment": 5684.84
+    },
+    "低风险": {
+      "count": 187,
+      "contractAmount": 60809.61,
+      "baselinePayment": 11402.83,
+      "receivedPayment": 2913.4
+    },
+    "低": {
+      "count": 1,
+      "contractAmount": 7.8,
+      "baselinePayment": 7.8,
+      "receivedPayment": 0
+    }
+  },
+  "byDeliveryDept": {
+    "金融系统部交付部": {
+      "count": 2561,
+      "contractAmount": 497987.94,
+      "baselinePayment": 110361.64,
+      "receivedPayment": 64287.34
+    },
+    "金融异常": {
+      "count": 9,
+      "contractAmount": 1083.7,
+      "baselinePayment": 431.7,
+      "receivedPayment": 395.4
+    },
+    "业务运营中心": {
+      "count": 368,
+      "contractAmount": 56061.27,
+      "baselinePayment": 13239.58,
+      "receivedPayment": 6487.64
+    },
+    "保险及商城运营部-保险": {
+      "count": 95,
+      "contractAmount": 53524.09,
+      "baselinePayment": 5752.24,
+      "receivedPayment": 2790.13
+    },
+    "军团公共": {
+      "count": 7,
+      "contractAmount": 441.94,
+      "baselinePayment": 276.57,
+      "receivedPayment": 120.57
+    },
+    "数智运营产品线客户成功部": {
+      "count": 10,
+      "contractAmount": 3890.0,
+      "baselinePayment": 1046.1,
+      "receivedPayment": 1011.1
+    },
+    "保险及商城运营部-商城": {
+      "count": 14,
+      "contractAmount": 438.3,
+      "baselinePayment": 116.77,
+      "receivedPayment": 24.93
+    },
+    "数智运营产品线产品二部": {
+      "count": 86,
+      "contractAmount": 63729.28,
+      "baselinePayment": 19384.21,
+      "receivedPayment": 1746.52
+    },
+    "油气系统部": {
+      "count": 151,
+      "contractAmount": 129560.13,
+      "baselinePayment": 21195.4,
+      "receivedPayment": 11330.02
+    },
+    "行业交付部": {
+      "count": 244,
+      "contractAmount": 161752.72,
+      "baselinePayment": 34172.67,
+      "receivedPayment": 16424.07
+    },
+    "#N/A": {
+      "count": 1,
+      "contractAmount": 72.8,
+      "baselinePayment": 72.8,
+      "receivedPayment": 0
+    },
+    "基座研发中心": {
+      "count": 1,
+      "contractAmount": 0,
+      "baselinePayment": 0,
+      "receivedPayment": 0
+    }
+  },
+  "byCategory": {
+    "历史已完结": {
+      "count": 1657,
+      "contractAmount": 447934.94,
+      "baselinePayment": 93147.87,
+      "receivedPayment": 93148.27
+    },
+    "存量": {
+      "count": 834,
+      "contractAmount": 271139.82,
+      "baselinePayment": 69495.81,
+      "receivedPayment": 5533.99
+    },
+    "存量-质": {
+      "count": 340,
+      "contractAmount": 93319.04,
+      "baselinePayment": 6627.36,
+      "receivedPayment": 101.13
+    },
+    "待冲销收入": {
+      "count": 55,
+      "contractAmount": 11893.14,
+      "baselinePayment": 1734.58,
+      "receivedPayment": 8
+    },
+    "26年前已转化未回款": {
+      "count": 406,
+      "contractAmount": 94291.03,
+      "baselinePayment": 20850.15,
+      "receivedPayment": 5235.86
+    },
+    "合同作废": {
+      "count": 14,
+      "contractAmount": 184.11,
+      "baselinePayment": 90.61,
+      "receivedPayment": 0
+    },
+    "诉讼": {
+      "count": 4,
+      "contractAmount": 816,
+      "baselinePayment": 163.2,
+      "receivedPayment": 0
+    },
+    "节点作废": {
+      "count": 13,
+      "contractAmount": 784.85,
+      "baselinePayment": 264.0,
+      "receivedPayment": 0
+    },
+    "增量": {
+      "count": 162,
+      "contractAmount": 35733.55,
+      "baselinePayment": 11691.35,
+      "receivedPayment": 157.31
+    },
+    "增量-质": {
+      "count": 30,
+      "contractAmount": 7416.43,
+      "baselinePayment": 674.35,
+      "receivedPayment": 0
+    },
+    "增量-预": {
+      "count": 32,
+      "contractAmount": 5029.26,
+      "baselinePayment": 1310.39,
+      "receivedPayment": 433.18
+    }
+  },
+  "byDeliveryGroup": {
+    "非银金融组": {
+      "count": 260,
+      "contractAmount": 55448.16,
+      "baselinePayment": 10921.46,
+      "receivedPayment": 7093.67
+    },
+    "区域银行二组": {
+      "count": 566,
+      "contractAmount": 75273.57,
+      "baselinePayment": 18222.74,
+      "receivedPayment": 9232.36
+    },
+    "#N/A": {
+      "count": 1135,
+      "contractAmount": 452170.59,
+      "baselinePayment": 91316.2,
+      "receivedPayment": 48252.11
+    },
+    "战客一组": {
+      "count": 446,
+      "contractAmount": 141604.72,
+      "baselinePayment": 27754.45,
+      "receivedPayment": 11790.12
+    },
+    "区域银行一组": {
+      "count": 498,
+      "contractAmount": 108344.11,
+      "baselinePayment": 23477.78,
+      "receivedPayment": 14676.78
+    },
+    "战客二组": {
+      "count": 200,
+      "contractAmount": 52200.8,
+      "baselinePayment": 12716.58,
+      "receivedPayment": 5769.92
+    },
+    "业务运营中心": {
+      "count": 309,
+      "contractAmount": 46381.74,
+      "baselinePayment": 10654.75,
+      "receivedPayment": 5673.6
+    }
+  }
+};
+
+// KPI animation
+function animateValue(el, target, suffix='万') {
+  const dur = 1200;
+  const start = performance.now();
+  const isWan = target > 10000;
+  const display = isWan ? (target / 10000) : target;
+  const unit = isWan ? '亿' : '万';
+  function tick(now) {
+    const p = Math.min((now - start) / dur, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    const val = display * ease;
+    el.innerHTML = (isWan ? val.toFixed(2) : val.toFixed(1).replace(/\.0$/,'')) + '<span class="kpi-unit">' + unit + '</span>';
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+const f = DATA.financials;
+animateValue(document.getElementById('kpi1'), f.totalContract);
+animateValue(document.getElementById('kpi2'), f.totalBaseline);
+animateValue(document.getElementById('kpi3'), f.totalReceived);
+animateValue(document.getElementById('kpi4'), f.totalAR);
+animateValue(document.getElementById('kpi5'), f.totalOverdue);
+animateValue(document.getElementById('kpi6'), f.totalPending);
+animateValue(document.getElementById('kpi7'), f.totalConfirmed);
+
+const COLORS = ['#4f8eff','#00d4aa','#ffd700','#ff6b6b','#a855f7','#f59e0b','#06b6d4','#ec4899','#84cc16','#6366f1'];
+
+function initChart(id) { return echarts.init(document.getElementById(id)); }
+
+// Business Unit - pie
+(function(){
+  const c = initChart('chart-bu');
+  const d = DATA.byBusinessUnit;
+  const items = Object.entries(d).sort((a,b)=>b[1].contractAmount-a[1].contractAmount);
+  c.setOption({
+    tooltip:{trigger:'item',formatter:p=>`${p.name}<br/>合同额: ${p.value.toFixed(0)}万<br/>占比: ${p.percent}%`},
+    legend:{orient:'vertical',right:10,top:'center',textStyle:{color:'#94a3b8',fontSize:11},itemWidth:10,itemHeight:10},
+    series:[{type:'pie',radius:['40%','70%'],center:['40%','50%'],
+      label:{show:false},emphasis:{label:{show:true,fontSize:14,fontWeight:'bold',color:'#e2e8f0'}},
+      data:items.map(([k,v])=>({name:k,value:v.contractAmount})),
+      itemStyle:{borderColor:'#111638',borderWidth:2},
+      color:COLORS
+    }]
+  });
+  window.addEventListener('resize',()=>c.resize());
+})();
+
+// Project Status - donut
+(function(){
+  const c = initChart('chart-status');
+  const d = DATA.byProjectStatus;
+  const items = Object.entries(d).sort((a,b)=>b[1].count-a[1].count);
+  c.setOption({
+    tooltip:{trigger:'item',formatter:p=>`${p.name}<br/>项目数: ${p.value}<br/>占比: ${p.percent}%`},
+    legend:{orient:'vertical',right:10,top:'center',textStyle:{color:'#94a3b8',fontSize:11},itemWidth:10,itemHeight:10},
+    series:[{type:'pie',radius:['45%','70%'],center:['40%','50%'],
+      label:{show:true,position:'outside',formatter:'{b}\n{d}%',fontSize:11,color:'#94a3b8'},
+      labelLine:{lineStyle:{color:'#1e2a5a'}},
+      data:items.map(([k,v])=>({name:k,value:v.count})),
+      itemStyle:{borderColor:'#111638',borderWidth:2},
+      color:['#4f8eff','#ff6b6b','#00d4aa','#64748b','#a855f7']
+    }]
+  });
+  window.addEventListener('resize',()=>c.resize());
+})();
+
+// Risk Level - bar
+(function(){
+  const c = initChart('chart-risk');
+  const d = DATA.byRiskLevel;
+  const items = Object.entries(d).filter(([k])=>k!=='低').sort((a,b)=>b[1].count-a[1].count);
+  c.setOption({
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+    legend:{data:['项目数','合同金额(万)','已回款(万)'],textStyle:{color:'#94a3b8',fontSize:11}},
+    grid:{left:50,right:40,top:40,bottom:30},
+    xAxis:{type:'category',data:items.map(([k])=>k),axisLine:{lineStyle:{color:'#1e2a5a'}},axisLabel:{color:'#94a3b8'}},
+    yAxis:[
+      {type:'value',name:'项目数',axisLine:{show:false},splitLine:{lineStyle:{color:'#1e2a5a'}},axisLabel:{color:'#94a3b8'}},
+      {type:'value',name:'金额(万)',axisLine:{show:false},splitLine:{show:false},axisLabel:{color:'#94a3b8'}}
+    ],
+    series:[
+      {name:'项目数',type:'bar',barWidth:30,data:items.map(([,v])=>v.count),itemStyle:{color:'#4f8eff',borderRadius:[4,4,0,0]}},
+      {name:'合同金额(万)',type:'bar',yAxisIndex:1,barWidth:30,data:items.map(([,v])=>Math.round(v.contractAmount)),itemStyle:{color:'#ffd700',borderRadius:[4,4,0,0]}},
+      {name:'已回款(万)',type:'bar',yAxisIndex:1,barWidth:30,data:items.map(([,v])=>Math.round(v.receivedPayment)),itemStyle:{color:'#00d4aa',borderRadius:[4,4,0,0]}}
+    ]
+  });
+  window.addEventListener('resize',()=>c.resize());
+})();
+
+// Delivery Dept - horizontal bar
+(function(){
+  const c = initChart('chart-dept');
+  const d = DATA.byDeliveryDept;
+  const items = Object.entries(d).filter(([k])=>k!=='#N/A'&&k!=='基座研发中心'&&k!=='金融异常').sort((a,b)=>b[1].baselinePayment-a[1].baselinePayment);
+  const names = items.map(([k])=>k.length>8?k.substring(0,8)+'…':k);
+  c.setOption({
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+    legend:{data:['基准回款','已回款'],textStyle:{color:'#94a3b8',fontSize:11}},
+    grid:{left:100,right:40,top:30,bottom:20},
+    yAxis:{type:'category',data:names,inverse:true,axisLine:{lineStyle:{color:'#1e2a5a'}},axisLabel:{color:'#94a3b8',fontSize:11}},
+    xAxis:{type:'value',name:'万元',axisLine:{show:false},splitLine:{lineStyle:{color:'#1e2a5a'}},axisLabel:{color:'#94a3b8'}},
+    series:[
+      {name:'基准回款',type:'bar',data:items.map(([,v])=>Math.round(v.baselinePayment)),itemStyle:{color:'#4f8eff',borderRadius:[0,4,4,0]},barWidth:12},
+      {name:'已回款',type:'bar',data:items.map(([,v])=>Math.round(v.receivedPayment)),itemStyle:{color:'#00d4aa',borderRadius:[0,4,4,0]},barWidth:12}
+    ]
+  });
+  window.addEventListener('resize',()=>c.resize());
+})();
+
+// Category - pie
+(function(){
+  const c = initChart('chart-category');
+  const d = DATA.byCategory;
+  const items = Object.entries(d).sort((a,b)=>b[1].contractAmount-a[1].contractAmount);
+  c.setOption({
+    tooltip:{trigger:'item',formatter:p=>`${p.name}<br/>合同额: ${p.value.toFixed(0)}万<br/>占比: ${p.percent}%`},
+    legend:{orient:'vertical',right:0,top:'center',textStyle:{color:'#94a3b8',fontSize:10},itemWidth:8,itemHeight:8},
+    series:[{type:'pie',radius:['35%','65%'],center:['35%','50%'],
+      label:{show:false},
+      data:items.map(([k,v])=>({name:k,value:Math.round(v.contractAmount)})),
+      itemStyle:{borderColor:'#111638',borderWidth:2},
+      color:COLORS
+    }]
+  });
+  window.addEventListener('resize',()=>c.resize());
+})();
+
+// Conversion Tag - horizontal bar
+(function(){
+  const c = initChart('chart-tag');
+  const d = DATA.byConversionTag;
+  const items = Object.entries(d).sort((a,b)=>b[1].contractAmount-a[1].contractAmount).slice(0,8);
+  const names = items.map(([k])=>k.length>6?k.substring(0,6)+'…':k);
+  c.setOption({
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+    grid:{left:80,right:30,top:10,bottom:20},
+    yAxis:{type:'category',data:names,inverse:true,axisLine:{lineStyle:{color:'#1e2a5a'}},axisLabel:{color:'#94a3b8',fontSize:11}},
+    xAxis:{type:'value',name:'万元',axisLine:{show:false},splitLine:{lineStyle:{color:'#1e2a5a'}},axisLabel:{color:'#94a3b8'}},
+    series:[{type:'bar',data:items.map(([,v])=>Math.round(v.contractAmount)),itemStyle:{color:function(p){const colors=['#4f8eff','#00d4aa','#ffd700','#ff6b6b','#a855f7','#f59e0b','#06b6d4','#ec4899'];return colors[p.dataIndex%colors.length]},borderRadius:[0,4,4,0]},barWidth:14}]
+  });
+  window.addEventListener('resize',()=>c.resize());
+})();
+
+// Delivery Group - radar-like comparison
+(function(){
+  const c = initChart('chart-group');
+  const d = DATA.byDeliveryGroup;
+  const items = Object.entries(d).filter(([k])=>k!=='#N/A').sort((a,b)=>b[1].baselinePayment-a[1].baselinePayment);
+  const names = items.map(([k])=>k);
+  c.setOption({
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+    legend:{data:['基准回款','已回款','合同额'],textStyle:{color:'#94a3b8',fontSize:11}},
+    grid:{left:80,right:30,top:40,bottom:30},
+    yAxis:{type:'category',data:names,inverse:true,axisLine:{lineStyle:{color:'#1e2a5a'}},axisLabel:{color:'#94a3b8',fontSize:11}},
+    xAxis:{type:'value',name:'万元',axisLine:{show:false},splitLine:{lineStyle:{color:'#1e2a5a'}},axisLabel:{color:'#94a3b8'}},
+    series:[
+      {name:'合同额',type:'bar',data:items.map(([,v])=>Math.round(v.contractAmount)),itemStyle:{color:'#ffd700',borderRadius:[0,4,4,0]},barWidth:8},
+      {name:'基准回款',type:'bar',data:items.map(([,v])=>Math.round(v.baselinePayment)),itemStyle:{color:'#4f8eff',borderRadius:[0,4,4,0]},barWidth:8},
+      {name:'已回款',type:'bar',data:items.map(([,v])=>Math.round(v.receivedPayment)),itemStyle:{color:'#00d4aa',borderRadius:[0,4,4,0]},barWidth:8}
+    ]
+  });
+  window.addEventListener('resize',()=>c.resize());
+})();
+
+// Risk Table
+(function(){
+  const tbody = document.getElementById('risk-table');
+  // Use detail data from the embedded JSON
+  const items = [{"category": "26年前已转化未回款", "businessUnit": "央国企", "nodeStatus": "已交付未回款", "unbilledAmount": 0, "convertedUnpaid": 249.9, "contractId": "01c20240929XHS002", "customer": "北京中绿讯科科技有限公司", "contractDate": "2024-09-30T00:00:00", "contractYear": "2024年", "province": "北京市", "contractAmount": 6016, "paymentType": "里程碑款", "baselinePayment": 396.9, "deliveryDept": "行业交付部", "conversionTag": "26年前已转化", "baselineTag26Q2": null, "projectName": "2024年绿发AI总部软件及定制化开发服务合同", "projectStatus": "维保中", "deliveryProgress": 0.95, "deliveryGroup": "#N/A", "projectManager": "郭靖", "confirmedRevenue": 396.9, "reportedGrossProfit": 351.2389, "receivedPayment": 147, "riskLevel": "高风险", "riskDescription": null, "accountsReceivable": 249.9, "arCategory": "#REF!", "overdueAmount": 249.9, "overdueMonths": "#REF!", "pendingConversion": 0}, {"category": "存量", "businessUnit": "金融", "nodeStatus": "交付中", "unbilledAmount": 400, "convertedUnpaid": 0, "contractId": "01c20240923FWS004", "customer": "中国石化销售股份有限公司", "contractDate": "2024-09-27T00:00:00", "contractYear": "2024年", "province": "北京市", "contractAmount": 4260, "paymentType": "里程碑款", "baselinePayment": 400, "deliveryDept": "金融系统部交付部", "conversionTag": "存量项目", "baselineTag26Q2": null, "projectName": "BJ-2024-中国石化-智能客服-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "战客一组", "projectManager": "黄鹤", "confirmedRevenue": 400, "reportedGrossProfit": 353.9823, "receivedPayment": null, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 400, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 400}, {"category": "历史已完结", "businessUnit": "金融", "nodeStatus": "已完结", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "01c20240923FWS004", "customer": "中国石化销售股份有限公司", "contractDate": "2024-09-27T00:00:00", "contractYear": "2024年", "province": "北京市", "contractAmount": 4260, "paymentType": "里程碑款", "baselinePayment": 800, "deliveryDept": "金融系统部交付部", "conversionTag": "26年前已转化", "baselineTag26Q2": null, "projectName": "BJ-2024-中国石化-智能客服-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "区域银行一组", "projectManager": "黄鹤", "confirmedRevenue": 800, "reportedGrossProfit": 707.9646, "receivedPayment": 800, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 0, "arCategory": null, "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 0}, {"category": "存量", "businessUnit": "金融", "nodeStatus": "交付中", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "01c20240923FWS004", "customer": "中国石化销售股份有限公司", "contractDate": "2024-09-27T00:00:00", "contractYear": "2024年", "province": "北京市", "contractAmount": 4260, "paymentType": "里程碑款", "baselinePayment": 500, "deliveryDept": "金融系统部交付部", "conversionTag": "历史BF", "baselineTag26Q2": null, "projectName": "BJ-2024-中国石化-智能客服-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "区域银行一组", "projectManager": "黄鹤", "confirmedRevenue": 500, "reportedGrossProfit": 442.4779, "receivedPayment": null, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 500, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 500}, {"category": "历史已完结", "businessUnit": "金融", "nodeStatus": "已完结", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "01c20240923FWS004", "customer": "中国石化销售股份有限公司", "contractDate": "2024-09-27T00:00:00", "contractYear": "2024年", "province": "北京市", "contractAmount": 4260, "paymentType": "里程碑款", "baselinePayment": 500, "deliveryDept": "金融系统部交付部", "conversionTag": "26年前已转化", "baselineTag26Q2": null, "projectName": "BJ-2024-中国石化-智能客服-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "区域银行一组", "projectManager": "黄鹤", "confirmedRevenue": 500, "reportedGrossProfit": 442.4779, "receivedPayment": 500, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 0, "arCategory": null, "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 0}, {"category": "存量", "businessUnit": "金融", "nodeStatus": "交付中", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "01c20240923FWS004", "customer": "中国石化销售股份有限公司", "contractDate": "2024-09-27T00:00:00", "contractYear": "2024年", "province": "北京市", "contractAmount": 4260, "paymentType": "里程碑款", "baselinePayment": 400, "deliveryDept": "金融系统部交付部", "conversionTag": "历史BF", "baselineTag26Q2": null, "projectName": "BJ-2024-中国石化-智能客服-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "区域银行一组", "projectManager": "黄鹤", "confirmedRevenue": 400, "reportedGrossProfit": 353.9823, "receivedPayment": null, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 400, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 400}, {"category": "存量", "businessUnit": "金融", "nodeStatus": "交付中", "unbilledAmount": 240, "convertedUnpaid": 0, "contractId": "01c20240923FWS004", "customer": "中国石化销售股份有限公司", "contractDate": "2024-09-27T00:00:00", "contractYear": "2024年", "province": "北京市", "contractAmount": 4260, "paymentType": "里程碑款", "baselinePayment": 360, "deliveryDept": "金融系统部交付部", "conversionTag": "历史BF", "baselineTag26Q2": null, "projectName": "BJ-2024-中国石化-智能客服-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "战客一组", "projectManager": "黄鹤", "confirmedRevenue": 360, "reportedGrossProfit": 318.5841, "receivedPayment": null, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 360, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 360}, {"category": "存量", "businessUnit": "金融", "nodeStatus": "交付中", "unbilledAmount": 160, "convertedUnpaid": 0, "contractId": "01c20240923FWS004", "customer": "中国石化销售股份有限公司", "contractDate": "2024-09-27T00:00:00", "contractYear": "2024年", "province": "北京市", "contractAmount": 4260, "paymentType": "里程碑款", "baselinePayment": 400, "deliveryDept": "金融系统部交付部", "conversionTag": "存量项目", "baselineTag26Q2": null, "projectName": "BJ-2024-中国石化-智能客服-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "战客一组", "projectManager": "黄鹤", "confirmedRevenue": 400, "reportedGrossProfit": 353.9823, "receivedPayment": null, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 400, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 400}, {"category": "存量", "businessUnit": "金融", "nodeStatus": "交付中", "unbilledAmount": 400, "convertedUnpaid": 0, "contractId": "01c20240923FWS004", "customer": "中国石化销售股份有限公司", "contractDate": "2024-09-27T00:00:00", "contractYear": "2024年", "province": "北京市", "contractAmount": 4260, "paymentType": "里程碑款", "baselinePayment": 400, "deliveryDept": "金融系统部交付部", "conversionTag": "存量项目", "baselineTag26Q2": null, "projectName": "BJ-2024-中国石化-智能客服-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "战客一组", "projectManager": "黄鹤", "confirmedRevenue": 400, "reportedGrossProfit": 353.9823, "receivedPayment": null, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 400, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 400}, {"category": "存量", "businessUnit": "央国企", "nodeStatus": "交付中", "unbilledAmount": 447.48, "convertedUnpaid": 0, "contractId": "01c20241219XHS001", "customer": "欧冶工业品股份有限公司", "contractDate": "2024-12-23T00:00:00", "contractYear": "2024年", "province": "上海市", "contractAmount": 2237.4, "paymentType": "服务运营款", "baselinePayment": 447.48, "deliveryDept": "行业交付部", "conversionTag": "存量项目", "baselineTag26Q2": null, "projectName": "宝钢星火大模型采购项目", "projectStatus": "执行中", "deliveryProgress": 0.2, "deliveryGroup": "#N/A", "projectManager": "赵强强", "confirmedRevenue": 447.48, "reportedGrossProfit": 396, "receivedPayment": null, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 447.48, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 447.48}, {"category": "26年前已转化未回款", "businessUnit": "金融", "nodeStatus": "已交付未回款", "unbilledAmount": 164, "convertedUnpaid": 624, "contractId": "01c20241118FWS003", "customer": "新奥恒新投资有限公司", "contractDate": "2024-11-19T00:00:00", "contractYear": "2024年", "province": "河北省", "contractAmount": 2080, "paymentType": "到货验收款", "baselinePayment": 624, "deliveryDept": "金融系统部交付部", "conversionTag": "26年前已转化", "baselineTag26Q2": null, "projectName": "ZX-2023-新奥二期-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.5, "deliveryGroup": "战客一组", "projectManager": "杜尚策", "confirmedRevenue": 624, "reportedGrossProfit": 552.2124, "receivedPayment": null, "riskLevel": "高风险", "riskDescription": null, "accountsReceivable": 624, "arCategory": "#REF!", "overdueAmount": 624, "overdueMonths": "#REF!", "pendingConversion": 0}, {"category": "26年前已转化未回款", "businessUnit": "金融", "nodeStatus": "已交付未回款", "unbilledAmount": 0, "convertedUnpaid": 279.52, "contractId": "xnSEP100120250613006", "customer": "交通银行股份有限公司", "contractDate": "2023-09-25T00:00:00", "contractYear": "2023年", "province": "上海市", "contractAmount": 2041.0163, "paymentType": "里程碑款", "baselinePayment": 279.52, "deliveryDept": "金融系统部交付部", "conversionTag": "26年前已转化", "baselineTag26Q2": null, "projectName": "HD-2024-交通银行-大模型二期-交付项目", "projectStatus": "暂停", "deliveryProgress": 1, "deliveryGroup": "战客二组", "projectManager": "吴中善", "confirmedRevenue": 279.52, "reportedGrossProfit": 247.3628, "receivedPayment": null, "riskLevel": "中风险", "riskDescription": "业务部门要求扣减支付人月，付款流程需要重新提交", "accountsReceivable": 279.52, "arCategory": "#REF!", "overdueAmount": 279.52, "overdueMonths": "#REF!", "pendingConversion": 0}, {"category": "26年前已转化未回款", "businessUnit": "金融", "nodeStatus": "已交付未回款", "unbilledAmount": 5.8732, "convertedUnpaid": 894.13, "contractId": "xnSEP100120250613006", "customer": "交通银行股份有限公司", "contractDate": "2023-09-25T00:00:00", "contractYear": "2023年", "province": "上海市", "contractAmount": 2041.0163, "paymentType": "里程碑款", "baselinePayment": 894.13, "deliveryDept": "金融系统部交付部", "conversionTag": "26年前已转化", "baselineTag26Q2": null, "projectName": "HD-2024-交通银行-大模型二期-交付项目", "projectStatus": "暂停", "deliveryProgress": 1, "deliveryGroup": "战客二组", "projectManager": "吴中善", "confirmedRevenue": 894.13, "reportedGrossProfit": 791.2655, "receivedPayment": null, "riskLevel": "高风险", "riskDescription": "客户综合部要求确认付款材料是否需要新增场景，当前交付在与行内项目组确认，客户内部扯皮，时间风险", "accountsReceivable": 894.13, "arCategory": "#REF!", "overdueAmount": 894.13, "overdueMonths": "#REF!", "pendingConversion": 0}, {"category": "26年前已转化未回款", "businessUnit": "金融", "nodeStatus": "已交付未回款", "unbilledAmount": 0, "convertedUnpaid": 126, "contractId": "xnSEP100120250613006", "customer": "交通银行股份有限公司", "contractDate": "2023-09-25T00:00:00", "contractYear": "2023年", "province": "上海市", "contractAmount": 2041.0163, "paymentType": "里程碑款", "baselinePayment": 126, "deliveryDept": "金融系统部交付部", "conversionTag": "26年前已转化", "baselineTag26Q2": null, "projectName": "HD-2024-交通银行-大模型二期-交付项目", "projectStatus": "暂停", "deliveryProgress": 1, "deliveryGroup": "战客二组", "projectManager": "吴中善", "confirmedRevenue": 126, "reportedGrossProfit": 111.5044, "receivedPayment": null, "riskLevel": "高风险", "riskDescription": "客户综合部要求确认付款材料是否需要新增场景，当前交付在与行内项目组确认，客户内部扯皮，时间风险", "accountsReceivable": 126, "arCategory": "#REF!", "overdueAmount": 126, "overdueMonths": "#REF!", "pendingConversion": 0}, {"category": "存量", "businessUnit": "金融", "nodeStatus": "交付中", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "xnSEP100120250613006", "customer": "交通银行股份有限公司", "contractDate": "2023-09-25T00:00:00", "contractYear": "2023年", "province": "上海市", "contractAmount": 2041.0163, "paymentType": "里程碑款", "baselinePayment": 129.6132, "deliveryDept": "金融系统部交付部", "conversionTag": "历史BF", "baselineTag26Q2": null, "projectName": "HD-2024-交通银行-大模型二期-交付项目", "projectStatus": "暂停", "deliveryProgress": 0, "deliveryGroup": "战客二组", "projectManager": "吴中善", "confirmedRevenue": 129.6132, "reportedGrossProfit": 114.7019, "receivedPayment": null, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 129.6132, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 129.6132}, {"category": "存量", "businessUnit": "保险经纪", "nodeStatus": "交付中", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "245c20241127FWS001", "customer": "中国人寿保险股份有限公司安徽省分公司", "contractDate": "2024-12-23T00:00:00", "contractYear": "2024年", "province": "安徽省", "contractAmount": 1801.0007, "paymentType": "服务运营款", "baselinePayment": 46.1939, "deliveryDept": "保险及商城运营部-保险", "conversionTag": "历史BF", "baselineTag26Q2": "是", "projectName": "JRYX-2024-安徽惠民保二期-运营项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "#N/A", "projectManager": "王皓", "confirmedRevenue": 46.1939, "reportedGrossProfit": 40.8795, "receivedPayment": null, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 46.1939, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 46.1939}, {"category": "26年前已转化未回款", "businessUnit": "金融", "nodeStatus": "已交付未回款", "unbilledAmount": 0, "convertedUnpaid": 264.5004, "contractId": "04c20240716FWS001", "customer": "国元证券股份有限公司", "contractDate": "2024-07-18T00:00:00", "contractYear": "2024年", "province": "安徽省", "contractAmount": 1788.0965, "paymentType": "终验款", "baselinePayment": 264.5004, "deliveryDept": "金融系统部交付部", "conversionTag": "26年前已转化", "baselineTag26Q2": null, "projectName": "SW-2024-国元证券-投行大模型-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.6, "deliveryGroup": "非银金融组", "projectManager": "李乐", "confirmedRevenue": 264.5004, "reportedGrossProfit": 234.0712, "receivedPayment": null, "riskLevel": "高风险", "riskDescription": null, "accountsReceivable": 264.5004, "arCategory": "#REF!", "overdueAmount": 264.5004, "overdueMonths": "#REF!", "pendingConversion": 0}, {"category": "历史已完结", "businessUnit": "央国企", "nodeStatus": "已完结", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "01c20251230SEPS006", "customer": "国家电投集团数字科技有限公司", "contractDate": "2025-12-31T00:00:00", "contractYear": "2025年", "province": "北京市", "contractAmount": 1628.8, "paymentType": "预付款-合同签订款", "baselinePayment": 488.64, "deliveryDept": "油气系统部", "conversionTag": "26年前已转化", "baselineTag26Q2": null, "projectName": "国电投数科公司“AI+办公”应用标准功能、定制化开发及实施服务项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "#N/A", "projectManager": "吴新建", "confirmedRevenue": 488.64, "reportedGrossProfit": 432.4248, "receivedPayment": 488.64, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 0, "arCategory": null, "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 0}, {"category": "存量-质", "businessUnit": "金融", "nodeStatus": "交付中", "unbilledAmount": 0.153, "convertedUnpaid": 0, "contractId": "04c20210304FWS001", "customer": "西安大数据资产经营有限责任公司", "contractDate": "2021-03-16T00:00:00", "contractYear": "2021年", "province": "陕西省", "contractAmount": 1428, "paymentType": "质保金", "baselinePayment": 142.8, "deliveryDept": "金融系统部交付部", "conversionTag": "历史BF", "baselineTag26Q2": null, "projectName": "ZX-2021-西安12345-智能客服二期-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.95, "deliveryGroup": "区域银行二组", "projectManager": "朱黄兆", "confirmedRevenue": 142.8, "reportedGrossProfit": 126.3717, "receivedPayment": null, "riskLevel": "高风险", "riskDescription": null, "accountsReceivable": 142.8, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 0}, {"category": "存量", "businessUnit": "金融", "nodeStatus": "交付中", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "01c20220830FWS001", "customer": "长沙银行股份有限公司", "contractDate": "2022-08-31T00:00:00", "contractYear": "2022年", "province": "湖南省", "contractAmount": 1397.256, "paymentType": "里程碑款", "baselinePayment": 5.1237, "deliveryDept": "金融系统部交付部", "conversionTag": "历史BF", "baselineTag26Q2": "是", "projectName": "HN-2022-长沙银行优化运营二期-运营项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "区域银行一组", "projectManager": "吴涛20", "confirmedRevenue": 5.1237, "reportedGrossProfit": 4.5343, "receivedPayment": null, "riskLevel": "中风险", "riskDescription": "待交付转化验收", "accountsReceivable": 5.1237, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 5.1237}, {"category": "存量", "businessUnit": "金融", "nodeStatus": "交付中", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "01c20220830FWS001", "customer": "长沙银行股份有限公司", "contractDate": "2022-08-31T00:00:00", "contractYear": "2022年", "province": "湖南省", "contractAmount": 1397.256, "paymentType": "里程碑款", "baselinePayment": 94.9778, "deliveryDept": "金融系统部交付部", "conversionTag": "历史BF", "baselineTag26Q2": null, "projectName": "HN-2022-长沙银行优化运营二期-运营项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "区域银行一组", "projectManager": "吴涛20", "confirmedRevenue": 94.9778, "reportedGrossProfit": 84.0511, "receivedPayment": null, "riskLevel": "中风险", "riskDescription": "待交付转化验收", "accountsReceivable": 94.9778, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 94.9778}, {"category": "历史已完结", "businessUnit": "金融", "nodeStatus": "已完结", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "01c20211228FWS009-BC01", "customer": "中国农业银行股份有限公司", "contractDate": "2022-11-07T00:00:00", "contractYear": "2022年", "province": "北京市", "contractAmount": 1378.1428, "paymentType": "质保金", "baselinePayment": 62.376, "deliveryDept": "金融系统部交付部", "conversionTag": "26年前已转化", "baselineTag26Q2": null, "projectName": "HB-2022-中国农业银行-自助语音智能交互导航项目三期交付项目", "projectStatus": "维保中", "deliveryProgress": 0.95, "deliveryGroup": "战客一组", "projectManager": "张宇斌", "confirmedRevenue": 62.376, "reportedGrossProfit": 55.2, "receivedPayment": 62.376, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 0, "arCategory": null, "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 0}, {"category": "历史已完结", "businessUnit": "金融", "nodeStatus": "已完结", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "01c20211228FWS009-BC01", "customer": "中国农业银行股份有限公司", "contractDate": "2022-11-07T00:00:00", "contractYear": "2022年", "province": "北京市", "contractAmount": 1378.1428, "paymentType": "服务运营款", "baselinePayment": 23.4048, "deliveryDept": "金融系统部交付部", "conversionTag": "26年前已转化", "baselineTag26Q2": null, "projectName": "HB-2022-中国农业银行-自助语音智能交互导航项目三期交付项目", "projectStatus": "维保中", "deliveryProgress": 0.95, "deliveryGroup": "战客一组", "projectManager": "张宇斌", "confirmedRevenue": 23.4048, "reportedGrossProfit": 20.7122, "receivedPayment": 23.4048, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 0, "arCategory": null, "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 0}, {"category": "历史已完结", "businessUnit": "金融", "nodeStatus": "已完结", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "01c20211228FWS009-BC01", "customer": "中国农业银行股份有限公司", "contractDate": "2022-11-07T00:00:00", "contractYear": "2022年", "province": "北京市", "contractAmount": 1378.1428, "paymentType": "服务运营款", "baselinePayment": 17.1296, "deliveryDept": "金融系统部交付部", "conversionTag": "26年前已转化", "baselineTag26Q2": null, "projectName": "HB-2023-中国农业银行-一期合同维保项目", "projectStatus": "执行中", "deliveryProgress": 0.6, "deliveryGroup": "战客一组", "projectManager": "张宇斌", "confirmedRevenue": 17.1296, "reportedGrossProfit": 15.1589, "receivedPayment": 17.1296, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 0, "arCategory": null, "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 0}, {"category": "存量", "businessUnit": "保险经纪", "nodeStatus": "交付中", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "245c20251218SEPS001", "customer": "中国人寿保险股份有限公司安徽省分公司", "contractDate": "2025-12-29T00:00:00", "contractYear": "2025年", "province": "安徽省", "contractAmount": 1213.3003, "paymentType": "服务运营款", "baselinePayment": 363.9901, "deliveryDept": "保险及商城运营部-保险", "conversionTag": "存量项目", "baselineTag26Q2": null, "projectName": "JRYX-2024-安徽惠民保二期-理赔项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "#N/A", "projectManager": "王为", "confirmedRevenue": 363.9901, "reportedGrossProfit": 322.1151, "receivedPayment": null, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 363.9901, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 363.9901}, {"category": "历史已完结", "businessUnit": "央国企", "nodeStatus": "已完结", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "04c20250630SEPS001", "customer": "浙江出版传媒股份有限公司", "contractDate": "2025-06-30T00:00:00", "contractYear": "2025年", "province": "浙江省", "contractAmount": 1138.3, "paymentType": "预付款-合同签订款", "baselinePayment": 53.83, "deliveryDept": "行业交付部", "conversionTag": "26年前已转化", "baselineTag26Q2": null, "projectName": "浙版传媒出版行业大模型应用（AI+编辑平台）建设项目", "projectStatus": "执行中", "deliveryProgress": 0.85, "deliveryGroup": "#N/A", "projectManager": "赵强强", "confirmedRevenue": 53.83, "reportedGrossProfit": 47.6372, "receivedPayment": 53.83, "riskLevel": "中风险", "riskDescription": null, "accountsReceivable": 0, "arCategory": null, "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 0}, {"category": "存量", "businessUnit": "金融", "nodeStatus": "交付中", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "01c20221117FWS002", "customer": "新奥恒新投资有限公司", "contractDate": "2022-11-25T00:00:00", "contractYear": "2022年", "province": "河北省", "contractAmount": 1036.6, "paymentType": "终验款", "baselinePayment": 91.66, "deliveryDept": "金融系统部交付部", "conversionTag": "历史BF", "baselineTag26Q2": "是", "projectName": "ZX-2022-新奥燃气智能客服-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.8, "deliveryGroup": "区域银行一组", "projectManager": "吴涛25", "confirmedRevenue": 91.66, "reportedGrossProfit": 81.115, "receivedPayment": null, "riskLevel": "高风险", "riskDescription": "项目验收时间风险", "accountsReceivable": 91.66, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 91.66}, {"category": "存量-质", "businessUnit": "金融", "nodeStatus": "交付中", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "01c20221117FWS002", "customer": "新奥恒新投资有限公司", "contractDate": "2022-11-25T00:00:00", "contractYear": "2022年", "province": "河北省", "contractAmount": 1036.6, "paymentType": "质保金", "baselinePayment": 91.66, "deliveryDept": "金融系统部交付部", "conversionTag": "历史BF", "baselineTag26Q2": null, "projectName": "ZX-2022-新奥燃气智能客服-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.8, "deliveryGroup": "区域银行一组", "projectManager": "吴涛25", "confirmedRevenue": 91.66, "reportedGrossProfit": 81.115, "receivedPayment": null, "riskLevel": "高风险", "riskDescription": null, "accountsReceivable": 91.66, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 91.66}, {"category": "存量", "businessUnit": "金融", "nodeStatus": "交付中", "unbilledAmount": 40, "convertedUnpaid": 0, "contractId": "01c20221117FWS002", "customer": "新奥恒新投资有限公司", "contractDate": "2022-11-25T00:00:00", "contractYear": "2022年", "province": "河北省", "contractAmount": 1036.6, "paymentType": "服务运营款", "baselinePayment": 120, "deliveryDept": "金融系统部交付部", "conversionTag": "存量项目", "baselineTag26Q2": null, "projectName": "ZX-2022-新奥燃气智能客服-交付项目", "projectStatus": "执行中", "deliveryProgress": 0.8, "deliveryGroup": "区域银行一组", "projectManager": "吴涛25", "confirmedRevenue": 120, "reportedGrossProfit": 106.1947, "receivedPayment": null, "riskLevel": "高风险", "riskDescription": null, "accountsReceivable": 120, "arCategory": "#REF!", "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 120}, {"category": "存量", "businessUnit": "金融", "nodeStatus": "已完结", "unbilledAmount": 0, "convertedUnpaid": 0, "contractId": "01c20240306FWS001", "customer": "中国银行股份有限公司四川省分行", "contractDate": "2024-01-04T00:00:00", "contractYear": "2024年", "province": "四川省", "contractAmount": 1021.38, "paymentType": "服务运营款", "baselinePayment": 296.5208, "deliveryDept": "业务运营中心", "conversionTag": "历史BF", "baselineTag26Q2": "是", "projectName": "JRYX-2024-四川中行-智能外呼-运营项目", "projectStatus": "执行中", "deliveryProgress": 0.3, "deliveryGroup": "业务运营中心", "projectManager": "张世界", "confirmedRevenue": 296.5208, "reportedGrossProfit": 262.4078, "receivedPayment": 296.5208, "riskLevel": "高风险", "riskDescription": "金额没有那么高", "accountsReceivable": 0, "arCategory": null, "overdueAmount": 0, "overdueMonths": "-", "pendingConversion": 0}]
+    .filter(d=>d.riskLevel==='高风险'||d.riskLevel==='中风险')
+    .filter(d=>d.contractAmount>100)
+    .sort((a,b)=>(b.contractAmount||0)-(a.contractAmount||0))
+    .slice(0,30);
+  items.forEach(d=>{
+    const cls = d.riskLevel==='高风险'?'risk-high':'risk-mid';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${d.customer||'--'}</td>
+      <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${d.projectName||''}">${d.projectName||'--'}</td>
+      <td style="text-align:right">${(d.contractAmount||0).toFixed(1)}</td>
+      <td style="text-align:right">${(d.baselinePayment||0).toFixed(1)}</td>
+      <td style="text-align:right">${(d.receivedPayment||0).toFixed(1)}</td>
+      <td><span class="risk-tag ${cls}">${d.riskLevel}</span></td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${d.riskDescription||''}">${d.riskDescription||'--'}</td>
+      <td>${d.projectManager||'--'}</td>`;
+    tbody.appendChild(tr);
+  });
+})();
+</script>
+</body>
+</html>

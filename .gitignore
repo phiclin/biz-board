@@ -26,3 +26,5 @@ npm-debug.log*
 
 # Coverage
 coverage/
+data.json
+summary.json
